@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#991b1b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Batería Santa">
+    <title>Medidor de Batería de Papá Noel - Fermín</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes festivas y legibles de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'christmas': ['"Mountains of Christmas"', 'cursive'],
+                        'sans': ['"Fredoka"', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'shimmer': 'shimmer 2s linear infinite',
+                        'magic-appear': 'magicAppear 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'magic-pop': 'magicPop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        },
+                        magicAppear: {
+                            '0%': { opacity: '0', transform: 'scale(0.82) translateY(24px)', filter: 'brightness(2) blur(6px)' },
+                            '60%': { opacity: '1', transform: 'scale(1.03) translateY(-4px)', filter: 'brightness(1.3) blur(0px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0px)', filter: 'brightness(1) blur(0px)' },
+                        },
+                        magicPop: {
+                            '0%': { opacity: '0', transform: 'scale(0.5) rotate(-3deg)' },
+                            '70%': { opacity: '1', transform: 'scale(1.05) rotate(1deg)' },
+                            '100%': { opacity: '1', transform: 'scale(1) rotate(0deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados para efectos navideños y la batería */
+        body {
+            background: radial-gradient(circle at top, #991b1b 0%, #450a0a 60%, #1c0404 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            text-transform: uppercase;
+        }
+
+        /* Lienzo de nieve fijo para no ocupar espacio en el flujo */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Animación de rebote suave al tocar botones */
+        .btn-tactile:active {
+            transform: scale(0.95);
+        }
+
+        /* Brillo dorado mágico para revelaciones */
+        .magic-glow {
+            box-shadow: 0 0 35px rgba(251, 191, 36, 0.55), 0 0 70px rgba(239, 68, 68, 0.35);
+        }
+    </style>
+</head>
+<body class="text-white font-sans antialiased selection:bg-amber-400 selection:text-red-950">
+
+    <!-- Lienzo para nieve cayendo suavemente -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Contenedor Principal (Móvil-first centrado) -->
+    <main class="relative z-10 max-w-md mx-auto px-4 pt-2 pb-5 flex flex-col gap-4 min-h-screen">
+
+        <!-- 1. Encabezado Oficial (Con triple toque secreto para abrir el Panel de Control) -->
+        <header id="secretHeader" onclick="handleSecretTap()" class="relative text-center bg-gradient-to-b from-red-800/90 to-red-950/90 border-2 border-amber-400/80 rounded-3xl p-4 shadow-[0_8px_25px_rgba(0,0,0,0.5)] backdrop-blur-sm cursor-pointer select-none">
+            <!-- Ícono discreto en esquina superior derecha para abrir panel -->
+            <button type="button" onclick="event.stopPropagation(); toggleControlPanel(true)" aria-label="Abrir Panel de Control" title="Panel de Control"
+                    class="absolute top-3 right-3 w-7 h-7 rounded-full bg-red-950/70 hover:bg-amber-400/30 border border-amber-400/30 flex items-center justify-center text-xs text-amber-200/70 transition-colors">
+                ⚙️
+            </button>
+
+            <div class="inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                <span>❄️ Conexión Directa Polo Norte ❄️</span>
+            </div>
+            <h1 class="font-christmas text-3xl sm:text-4xl font-bold text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] leading-tight">
+                🎅 Medidor Oficial de Papá Noel para Fermín 🎄
+            </h1>
+            <p class="text-red-100 text-xs sm:text-sm mt-1 opacity-90">
+                Reporte mágico de comportamiento y energía navideña
+            </p>
+        </header>
+
+        <!-- 2. PANEL DE CONTROL (Exclusivo Papás: Batería, Delays y Mensaje. SIN Dinero adentro) -->
+        <section id="controlPanelSection" class="bg-slate-900/95 border-2 border-amber-400 rounded-3xl p-4 shadow-[0_12px_35px_rgba(0,0,0,0.75)] backdrop-blur-md transition-all duration-300">
+            <div class="flex items-center justify-between border-b border-amber-400/30 pb-2.5 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎛️</span>
+                    <div>
+                        <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-300 leading-none">
+                            Panel de Control (Papás)
+                        </h2>
+                        <span class="text-[11px] text-slate-300">Configura antes de iniciar</span>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleControlPanel(false)"
+                        class="btn-tactile bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-md border border-rose-300/40 flex items-center gap-1">
+                    <span>✖</span> Cerrar
+                </button>
+            </div>
+
+            <!-- A. Ajuste de Nivel de Batería -->
+            <div class="bg-slate-950/70 p-3 rounded-2xl border border-slate-700/80 mb-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-amber-200">🔋 Nivel de Batería:</span>
+                    <span id="panelBatteryPreview" class="text-sm font-extrabold text-amber-300 bg-slate-800 px-2.5 py-0.5 rounded-lg border border-amber-400/40">50%</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" onclick="updateBattery(-10)" class="btn-tactile bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs py-2.5 rounded-xl shadow border border-red-300/30">-10%</button>
+                    <button type="button" onclick="updateBattery(-5)" class="btn-tactile bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-xs py-2.5 rounded-xl shadow border border-orange-300/30">-5%</button>
+                    <button type="button" onclick="updateBattery(5)" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 rounded-xl shadow border border-emerald-300/30">+5%</button>
+                    <button type="button" onclick="updateBattery(10)" class="btn-tactile bg-green-600 hover:bg-green-500 text-white font-extrabold text-xs py-2.5 rounded-xl shadow border border-green-300/30">+10%</button>
+                </div>
+
+                <!-- Checks de Animación de Carga (+) / Descarga (-) y Sin Conexión al iniciar -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-700/80 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-300">🎬 Animación (3s):</span>
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-emerald-500/40">
+                                <input type="checkbox" id="animChargeCheck" onchange="handleAnimCheckChange('charge')" class="w-4 h-4 accent-emerald-400 rounded">
+                                <span class="text-xs font-extrabold text-emerald-300">Check +</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-rose-500/40">
+                                <input type="checkbox" id="animDischargeCheck" onchange="handleAnimCheckChange('discharge')" class="w-4 h-4 accent-rose-500 rounded">
+                                <span class="text-xs font-extrabold text-rose-300">Check -</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-300">📡 Modo Señal:</span>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-amber-500/40">
+                            <input type="checkbox" id="noConnectionCheck" onchange="saveConfig()" class="w-4 h-4 accent-amber-400 rounded">
+                            <span class="text-xs font-extrabold text-amber-300">Sin Conexión</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. Configuración de Tiempos (Delay de comienzo y Delay de fin) -->
+            <div class="grid grid-cols-2 gap-2.5 mb-3 bg-slate-950/70 p-3 rounded-2xl border border-slate-700/80">
+                <div>
+                    <label for="startDelayInput" class="block text-[11px] font-bold text-amber-200 mb-1">
+                        ⏳ Delay comienzo (seg)
+                    </label>
+                    <input type="number" id="startDelayInput" min="0" max="120" value="3" onchange="saveConfig()"
+                           class="w-full bg-slate-800 border border-amber-400/50 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400 text-center">
+                </div>
+                <div>
+                    <label for="endDelayInput" class="block text-[11px] font-bold text-amber-200 mb-1">
+                        ⏱️ Delay de fin (seg)
+                    </label>
+                    <input type="number" id="endDelayInput" min="0" max="600" value="25" onchange="saveConfig()"
+                           class="w-full bg-slate-800 border border-amber-400/50 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400 text-center">
+                    <span class="block text-[10px] text-slate-400 mt-0.5 text-center">(0 = sin cierre auto)</span>
+                </div>
+            </div>
+
+            <!-- C. Mensaje Mágico Configurable y Tiempo de Aparición -->
+            <div class="bg-slate-950/70 p-3 rounded-2xl border border-slate-700/80 mb-3">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <label for="customMsgInput" class="text-[11px] font-bold text-amber-200">
+                        📜 Mensaje mágico de Papá Noel:
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                        <label for="msgDelayInput" class="text-[10px] font-bold text-emerald-300 whitespace-nowrap">
+                            Aparece a los (seg):
+                        </label>
+                        <input type="number" id="msgDelayInput" min="0" max="300" value="4" onchange="saveConfig()"
+                               class="w-14 bg-slate-800 border border-emerald-400/60 rounded-lg px-2 py-1 text-white font-bold text-xs text-center focus:outline-none focus:border-emerald-400">
+                    </div>
+                </div>
+                <textarea id="customMsgInput" rows="2" onchange="saveConfig()" placeholder="Escribe un mensaje especial para Fermín..."
+                          class="w-full bg-slate-800 border border-amber-400/40 rounded-xl p-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400 resize-none">¡Jo, jo, jo! ¡Hola Fermín! Los elfos me contaron todo hoy. ¡Sigue así de genial! 🎅✨</textarea>
+            </div>
+
+            <!-- Botón de reinicio rápido dentro del panel -->
+            <div class="flex justify-between items-center pt-1">
+                <button type="button" id="resetBtn" onclick="handleResetClick()" 
+                        class="text-xs text-amber-200/80 hover:text-amber-300 underline decoration-dotted py-1 px-2 rounded-lg transition-colors">
+                    🔄 Reiniciar batería al 50%
+                </button>
+                <span class="text-[10px] text-slate-400">Toca "Cerrar" antes de dar el celu</span>
+            </div>
+        </section>
+
+        <!-- 3. PANTALLA DE INICIO / BOTÓN INICIAR (Visible cuando el panel está cerrado y aún no inicia la magia) -->
+        <section id="startScreenSection" class="hidden flex-1 flex flex-col items-center justify-center text-center my-auto py-8 px-5 bg-red-950/75 border-2 border-amber-400/70 rounded-3xl shadow-2xl backdrop-blur-md">
+            <div class="text-6xl mb-4 animate-float">🎁</div>
+            <h2 class="font-christmas text-3xl sm:text-4xl font-bold text-amber-300 mb-2">
+                ¡Mensaje Especial del Polo Norte!
+            </h2>
+            <p class="text-sm text-red-100 mb-6 max-w-xs">
+                Presiona el botón mágico para conectar con el trineo de Papá Noel y ver el estado de <strong class="text-amber-300">Fermín</strong>.
+            </p>
+            <button type="button" onclick="startMagicSequence()"
+                    class="btn-tactile w-full max-w-xs bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-red-950 font-extrabold text-xl py-4 px-8 rounded-full shadow-[0_6px_0_#92400e,0_12px_25px_rgba(251,191,36,0.45)] active:shadow-none transition-all flex items-center justify-center gap-2 border-2 border-yellow-100">
+                <span>✨ INICIAR ✨</span>
+            </button>
+        </section>
+
+        <!-- 4. PANTALLA DE ESPERA MÁGICA (Durante el Delay de Comienzo) -->
+        <section id="loadingMagicSection" class="hidden flex-1 flex flex-col items-center justify-center text-center my-auto py-10 px-5 bg-slate-950/80 border-2 border-amber-400/60 rounded-3xl shadow-2xl backdrop-blur-md">
+            <div class="relative mb-5">
+                <div class="w-20 h-20 rounded-full border-4 border-amber-400/30 border-t-amber-300 animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-3xl animate-pulse">🎅</div>
+            </div>
+            <h2 class="font-christmas text-3xl font-bold text-amber-300 animate-pulse">
+                Conectando con el Polo Norte...
+            </h2>
+            <p class="text-xs sm:text-sm text-amber-100/80 mt-2">
+                Recibiendo señal mágica para Fermín ✨
+            </p>
+        </section>
+
+        <!-- 4B. PANTALLA DE SIN CONEXIÓN CON EL POLO NORTE -->
+        <section id="noConnectionSection" class="hidden flex-1 flex flex-col items-center justify-center text-center my-auto py-8 px-5 bg-slate-950/90 border-2 border-rose-500/80 rounded-3xl shadow-2xl backdrop-blur-md animate-magic-appear">
+            <div class="text-6xl mb-3 animate-bounce">📡❄️</div>
+            <h2 class="font-christmas text-3xl sm:text-4xl font-bold text-rose-400 mb-2">
+                ¡Sin Conexión con el Polo Norte!
+            </h2>
+            <p class="text-sm text-slate-200 mb-4 max-w-xs leading-relaxed">
+                Hay una tormenta de nieve muy fuerte en el Polo Norte y el satélite de Papá Noel no pudo conectarse para ver la batería de <strong class="text-amber-300">Fermín</strong>.
+            </p>
+            <div class="bg-rose-950/70 border border-rose-400/40 rounded-2xl px-4 py-2.5 text-xs font-bold text-rose-200">
+                ⚠️ Intenta nuevamente más tarde
+            </div>
+        </section>
+
+        <!-- 5. PANTALLA DE FINALIZACIÓN MÁGICA (Al cumplirse el Delay de Fin) -->
+        <section id="endMagicSection" class="hidden flex-1 flex flex-col items-center justify-center text-center my-auto py-8 px-5 bg-red-950/85 border-2 border-amber-400/80 rounded-3xl shadow-2xl backdrop-blur-md animate-magic-appear">
+            <div class="text-6xl mb-3">🛷✨</div>
+            <h2 class="font-christmas text-3xl sm:text-4xl font-bold text-amber-300 mb-2">
+                ¡Transmisión Finalizada!
+            </h2>
+            <p class="text-sm text-red-100 mb-6 max-w-xs leading-relaxed">
+                Papá Noel y los elfos ya guardaron el reporte de <strong class="text-amber-300">Fermín</strong> en el Libro Mágico de Navidad.
+            </p>
+        </section>
+
+        <!-- 6. CONTENIDO PRINCIPAL DE FERMÍN (Batería + Mensaje Mágico) -->
+        <div id="magicContentWrapper" class="flex flex-col gap-4">
+
+            <!-- Barra de Progreso del Tiempo Restante (Entre la 1ra y 2da tarjeta) -->
+            <div id="timeProgressContainer" class="hidden bg-slate-900/90 border border-amber-400/50 rounded-2xl px-4 py-2.5 shadow-lg backdrop-blur-md">
+                <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                    <span class="text-amber-200 flex items-center gap-1">⏳ Conexión activa con el Polo Norte</span>
+                    <span id="timeRemainingText" class="text-amber-300 font-extrabold">25s</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/80 p-0.5">
+                    <div id="timeProgressBar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 rounded-full transition-all duration-100 ease-linear" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Tarjeta de la Batería de Energía Navideña -->
+            <section id="batteryCard" class="bg-slate-900/85 border-2 border-amber-400/60 rounded-3xl p-5 shadow-2xl backdrop-blur-md">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                        ⚡ Energía Navideña
+                    </span>
+                    <span id="statusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950 shadow-sm transition-colors duration-300">
+                        Nivel Medio
+                    </span>
+                </div>
+
+                <!-- Gran Indicador Visual de Batería -->
+                <div class="flex items-center justify-center my-3">
+                    <!-- Cuerpo principal de la batería -->
+                    <div class="relative w-full h-24 bg-slate-950 border-4 border-slate-300 rounded-2xl p-1.5 shadow-[inset_0_4px_12px_rgba(0,0,0,0.8)] flex items-center">
+                        
+                        <!-- Barra líquida de carga (inicia al 50% y amarilla) -->
+                        <div id="batteryBar" 
+                             class="battery-liquid h-full rounded-xl bg-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.75)]" 
+                             style="width: 50%;">
+                        </div>
+
+                        <!-- Porcentaje numérico grande centrado -->
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span id="batteryPercentage" class="text-4xl sm:text-5xl font-extrabold text-white drop-shadow-[0_3px_5px_rgba(0,0,0,0.95)] tracking-tight">
+                                50%
+                            </span>
+                        </div>
+
+                        <!-- Marcas divisorias sutiles (25%, 50%, 75%) -->
+                        <div class="absolute inset-y-2 left-1/4 w-0.5 bg-white/15 pointer-events-none"></div>
+                        <div class="absolute inset-y-2 left-2/4 w-0.5 bg-white/25 pointer-events-none"></div>
+                        <div class="absolute inset-y-2 left-3/4 w-0.5 bg-white/15 pointer-events-none"></div>
+                    </div>
+                    <!-- Polo positivo de la batería -->
+                    <div class="w-3.5 h-10 bg-slate-300 rounded-r-lg -ml-0.5 shadow-md"></div>
+                </div>
+
+                <!-- Mensaje Dinámico según porcentaje -->
+                <div id="messageBox" class="mt-4 bg-amber-500/20 border border-amber-400/50 rounded-2xl p-3.5 text-center transition-all duration-300">
+                    <p id="dynamicMessage" class="text-sm sm:text-base font-medium text-amber-100 leading-snug">
+                        ¡Atención Fermín! La batería está a la mitad. ¡Sigue portándote bien para cargarla al máximo! 🌟
+                    </p>
+                </div>
+            </section>
+        </div>
+
+        <!-- 7. Pie de página discreto -->
+        <footer class="text-center pb-5 pt-1 mt-auto">
+            <p class="text-[11px] text-red-300/60">
+                Taller de Elfos Supervisores • Edición Especial Fermín
+            </p>
+        </footer>
+
+    </main>
+
+    <!-- POPUP MODAL MÁGICO DEL MENSAJE CONFIGURABLE -->
+    <div id="magicPopupModal" onclick="closeMagicPopup()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/75 backdrop-blur-sm transition-opacity duration-300">
+        <div id="magicPopupCard" onclick="event.stopPropagation()" class="w-full max-w-sm bg-gradient-to-b from-amber-100 via-yellow-50 to-amber-200 text-red-950 border-4 border-amber-400 rounded-3xl p-6 shadow-[0_0_45px_rgba(251,191,36,0.9)] text-center relative">
+            <!-- Ícono superior de Papá Noel -->
+            <div class="w-16 h-16 mx-auto -mt-12 mb-3 rounded-full bg-gradient-to-b from-red-600 to-red-800 border-4 border-amber-400 flex items-center justify-center text-3xl shadow-lg">
+                🎅
+            </div>
+            
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-red-700 text-amber-200 px-3 py-1 rounded-full mb-3 shadow-sm">
+                ✨ Mensaje Especial para Fermín ✨
+            </span>
+            
+            <p id="magicCustomMessageText" class="text-base sm:text-lg font-extrabold text-red-950 leading-snug mb-5">
+                ¡Jo, jo, jo! ¡Hola Fermín!
+            </p>
+
+            <button type="button" onclick="closeMagicPopup()"
+                    class="btn-tactile w-full bg-gradient-to-b from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-amber-200 font-extrabold text-sm py-3 px-6 rounded-2xl shadow-[0_4px_0_#450a0a] active:shadow-none border border-amber-400/50">
+                ¡Entendido, Papá Noel! 🎄
+            </button>
+        </div>
+    </div>
+
+    <!-- Notificación flotante (Toast) para feedback visual instantáneo -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white border border-amber-400 px-4 py-2.5 rounded-full shadow-2xl text-sm font-bold opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4 whitespace-nowrap">
+        ¡Actualizado!
+    </div>
+
+    <script>
+        // ==========================================
+        // ESTADO DE LA APLICACIÓN Y PERSISTENCIA
+        // ==========================================
+        const STORAGE_KEY_BATTERY = 'santa_battery_fermin_v2';
+        const STORAGE_KEY_CONFIG = 'santa_config_fermin_v2';
+
+        // Valores por defecto: 50% de batería (amarillo)
+        let batteryLevel = 50;
+        let config = {
+            startDelay: 3,
+            endDelay: 25,
+            msgDelay: 4,
+            customMsg: '¡Jo, jo, jo! ¡Hola Fermín! Los elfos me contaron todo hoy. ¡Sigue así de genial! 🎅✨',
+            animMode: 'none', // 'none', 'charge' (+), 'discharge' (-)
+            noConnection: false
+        };
+
+        // Temporizadores y banderas de estado de la secuencia mágica
+        let timerStartDelay = null;
+        let timerMsgDelay = null;
+        let timerAnimDelay = null;
+        let timerAnimStep = null;
+        let timerProgressInterval = null;
+        let remainingEndMs = 0;
+        let totalEndMs = 0;
+        let isPopupPaused = false;
+        let isBatteryAnimating = false;
+        let isMsgDelayElapsed = false;
+        let pendingPopupShown = false;
+        let audioCtx = null;
+        let secretTapCount = 0;
+        let secretTapTimer = null;
+        let isConfirmingReset = false;
+        let resetConfirmTimeout = null;
+
+        // Limpiar todos los temporizadores activos de la secuencia mágica
+        function clearAllSequenceTimers() {
+            if (timerStartDelay) clearTimeout(timerStartDelay);
+            if (timerMsgDelay) clearTimeout(timerMsgDelay);
+            if (timerAnimDelay) clearTimeout(timerAnimDelay);
+            if (timerAnimStep) clearInterval(timerAnimStep);
+            if (timerProgressInterval) clearInterval(timerProgressInterval);
+            timerStartDelay = null;
+            timerMsgDelay = null;
+            timerAnimDelay = null;
+            timerAnimStep = null;
+            timerProgressInterval = null;
+            isPopupPaused = false;
+            isBatteryAnimating = false;
+            isMsgDelayElapsed = false;
+            pendingPopupShown = false;
+        }
+
+        // ==========================================
+        // SINTETIZADOR DE SONIDO (WEB AUDIO API)
+        // ==========================================
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        function playBatteryStepSound(isCharging, stepIndex, totalSteps) {
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const now = audioCtx.currentTime;
+
+                // Frecuencia ascendente para carga (+) o descendente para descarga (-)
+                const baseFreq = isCharging ? 440 + (stepIndex * 75) : 560 - (stepIndex * 65);
+                osc.type = isCharging ? 'triangle' : 'sawtooth';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(
+                    isCharging ? baseFreq * 1.15 : Math.max(120, baseFreq * 0.85),
+                    now + 0.14
+                );
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.17);
+
+                // Acorde final mágico/alerta al completar el último paso
+                if (stepIndex === totalSteps) {
+                    const endOsc = audioCtx.createOscillator();
+                    const endGain = audioCtx.createGain();
+                    endOsc.type = 'sine';
+                    endOsc.frequency.setValueAtTime(isCharging ? 880 : 220, now + 0.15);
+                    endGain.gain.setValueAtTime(0.001, now + 0.15);
+                    endGain.gain.exponentialRampToValueAtTime(0.22, now + 0.18);
+                    endGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    endOsc.connect(endGain);
+                    endGain.connect(audioCtx.destination);
+                    endOsc.start(now + 0.15);
+                    endOsc.stop(now + 0.56);
+                }
+            } catch (e) {
+                console.warn('Audio no soportado:', e);
+            }
+        }
+
+        // Manejar exclusividad mutua entre Check + y Check -
+        function handleAnimCheckChange(mode) {
+            const chargeCheck = document.getElementById('animChargeCheck');
+            const dischargeCheck = document.getElementById('animDischargeCheck');
+
+            if (mode === 'charge') {
+                if (chargeCheck.checked) {
+                    dischargeCheck.checked = false;
+                    config.animMode = 'charge';
+                } else {
+                    config.animMode = 'none';
+                }
+            } else if (mode === 'discharge') {
+                if (dischargeCheck.checked) {
+                    chargeCheck.checked = false;
+                    config.animMode = 'discharge';
+                } else {
+                    config.animMode = 'none';
+                }
+            }
+            saveConfig();
+        }
+
+        // Cargar datos y configuración guardados en localStorage al iniciar
+        function loadState() {
+            try {
+                const savedBattery = localStorage.getItem(STORAGE_KEY_BATTERY);
+                const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+
+                if (savedBattery !== null) {
+                    batteryLevel = Math.max(0, Math.min(100, parseInt(savedBattery, 10)));
+                }
+                if (savedConfig !== null) {
+                    const parsed = JSON.parse(savedConfig);
+                    config = { ...config, ...parsed };
+                }
+            } catch (e) {
+                console.warn('No se pudo acceder a localStorage:', e);
+            }
+
+            // Sincronizar inputs del panel de control
+            document.getElementById('startDelayInput').value = config.startDelay;
+            document.getElementById('endDelayInput').value = config.endDelay;
+            document.getElementById('msgDelayInput').value = config.msgDelay;
+            document.getElementById('customMsgInput').value = config.customMsg;
+            document.getElementById('animChargeCheck').checked = config.animMode === 'charge';
+            document.getElementById('animDischargeCheck').checked = config.animMode === 'discharge';
+            document.getElementById('noConnectionCheck').checked = Boolean(config.noConnection);
+        }
+
+        // Guardar estado de batería
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_BATTERY, batteryLevel.toString());
+            } catch (e) {
+                console.warn('No se pudo guardar estado en localStorage:', e);
+            }
+        }
+
+        // Guardar configuración de delays, mensaje y modo de animación
+        function saveConfig() {
+            const startVal = parseInt(document.getElementById('startDelayInput').value, 10);
+            const endVal = parseInt(document.getElementById('endDelayInput').value, 10);
+            const msgDelayVal = parseInt(document.getElementById('msgDelayInput').value, 10);
+            const msgText = document.getElementById('customMsgInput').value.trim();
+            const chargeChecked = document.getElementById('animChargeCheck').checked;
+            const dischargeChecked = document.getElementById('animDischargeCheck').checked;
+            const noConnChecked = document.getElementById('noConnectionCheck').checked;
+
+            config.startDelay = isNaN(startVal) ? 0 : Math.max(0, startVal);
+            config.endDelay = isNaN(endVal) ? 0 : Math.max(0, endVal);
+            config.msgDelay = isNaN(msgDelayVal) ? 0 : Math.max(0, msgDelayVal);
+            config.customMsg = msgText;
+            config.animMode = chargeChecked ? 'charge' : (dischargeChecked ? 'discharge' : 'none');
+            config.noConnection = noConnChecked;
+
+            try {
+                localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+            } catch (e) {
+                console.warn('No se pudo guardar configuración:', e);
+            }
+        }
+
+        // ==========================================
+        // CONTROL DE PANEL SECRETO Y FLUJO DE INICIO
+        // ==========================================
+        
+        // Triple toque en el encabezado para abrir el panel discreto
+        function handleSecretTap() {
+            secretTapCount++;
+            clearTimeout(secretTapTimer);
+            if (secretTapCount >= 3) {
+                secretTapCount = 0;
+                toggleControlPanel(true);
+                showToast('🔓 Panel de Control abierto');
+            } else {
+                secretTapTimer = setTimeout(() => {
+                    secretTapCount = 0;
+                }, 700);
+            }
+        }
+
+        // Abrir o Cerrar el Panel de Control
+        function toggleControlPanel(show) {
+            clearAllSequenceTimers();
+            saveConfig();
+
+            const controlPanel = document.getElementById('controlPanelSection');
+            const startScreen = document.getElementById('startScreenSection');
+            const loadingScreen = document.getElementById('loadingMagicSection');
+            const noConnScreen = document.getElementById('noConnectionSection');
+            const endScreen = document.getElementById('endMagicSection');
+            const magicContent = document.getElementById('magicContentWrapper');
+            const progressContainer = document.getElementById('timeProgressContainer');
+
+            // Ocultar pantallas intermedias, barra de progreso y popup
+            loadingScreen.classList.add('hidden');
+            if (noConnScreen) noConnScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            if (progressContainer) progressContainer.classList.add('hidden');
+            closeMagicPopup();
+
+            if (show) {
+                // Modo Papás: se ve el Panel de Control y la vista previa de Batería
+                controlPanel.classList.remove('hidden');
+                startScreen.classList.add('hidden');
+                magicContent.classList.remove('hidden');
+                magicContent.classList.remove('animate-magic-appear');
+            } else {
+                // Modo Presentación: se oculta el panel y se muestra el botón INICIAR
+                controlPanel.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+                magicContent.classList.add('hidden');
+            }
+        }
+
+        // Cerrar el Popup Mágico y reanudar el timer
+        function closeMagicPopup() {
+            const popupModal = document.getElementById('magicPopupModal');
+            if (popupModal) {
+                popupModal.classList.add('hidden');
+            }
+            isPopupPaused = false;
+        }
+
+        // Ejecutar la secuencia mágica al presionar "INICIAR"
+        function startMagicSequence() {
+            initAudioContext(); // Desbloquear audio en el móvil con el toque de usuario
+            saveConfig();
+            clearAllSequenceTimers();
+
+            const startScreen = document.getElementById('startScreenSection');
+            const loadingScreen = document.getElementById('loadingMagicSection');
+            const noConnScreen = document.getElementById('noConnectionSection');
+            const endScreen = document.getElementById('endMagicSection');
+            const magicContent = document.getElementById('magicContentWrapper');
+            const popupModal = document.getElementById('magicPopupModal');
+            const popupCard = document.getElementById('magicPopupCard');
+            const customMsgText = document.getElementById('magicCustomMessageText');
+            const progressContainer = document.getElementById('timeProgressContainer');
+            const progressBar = document.getElementById('timeProgressBar');
+            const timeRemainingText = document.getElementById('timeRemainingText');
+
+            // 1. Ocultar botón de inicio, contenido previo y popup
+            startScreen.classList.add('hidden');
+            if (noConnScreen) noConnScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            magicContent.classList.add('hidden');
+            if (progressContainer) progressContainer.classList.add('hidden');
+            closeMagicPopup();
+
+            // Función auxiliar para mostrar el popup solo cuando haya pasado el msgDelay Y la batería haya terminado de animarse
+            const tryTriggerPopup = () => {
+                if (pendingPopupShown || !config.customMsg) return;
+                if (isMsgDelayElapsed && !isBatteryAnimating) {
+                    pendingPopupShown = true;
+                    isPopupPaused = true;
+                    customMsgText.textContent = config.customMsg;
+                    popupModal.classList.remove('hidden');
+                    popupCard.classList.remove('animate-magic-pop');
+                    void popupCard.offsetWidth;
+                    popupCard.classList.add('animate-magic-pop');
+                }
+            };
+
+            // MODO SIN CONEXIÓN: Espera unos segundos conectando y muestra error de conexión
+            if (config.noConnection) {
+                const waitSeconds = config.startDelay > 0 ? config.startDelay : 4;
+                loadingScreen.classList.remove('hidden');
+                timerStartDelay = setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                    noConnScreen.classList.remove('hidden');
+                    playBatteryStepSound(false, 3, 3); // Sonido de desconexión
+                }, waitSeconds * 1000);
+                return;
+            }
+
+            const startDelayMs = config.startDelay * 1000;
+            const msgDelayMs = config.msgDelay * 1000;
+            totalEndMs = config.endDelay * 1000;
+            remainingEndMs = totalEndMs;
+
+            // Función que revela mágicamente la Batería
+            const revealMagicContent = () => {
+                loadingScreen.classList.add('hidden');
+                
+                // Calcular nivel inicial visual según el check seleccionado (+ o -)
+                const targetLevel = batteryLevel;
+                let initialDisplayLevel = targetLevel;
+
+                if (config.animMode === 'charge') {
+                    initialDisplayLevel = Math.max(0, targetLevel - 5);
+                } else if (config.animMode === 'discharge') {
+                    initialDisplayLevel = Math.min(100, targetLevel + 5);
+                }
+
+                // Renderizar valor inicial (ej. 45% si check +, o 55% si check -)
+                renderBattery(initialDisplayLevel);
+
+                // Mostrar contenedor con animación mágica
+                magicContent.classList.remove('hidden');
+                magicContent.classList.remove('animate-magic-appear');
+                void magicContent.offsetWidth; // Forzar reflow para reiniciar animación CSS
+                magicContent.classList.add('animate-magic-appear');
+
+                // Programar animación con sonido luego de 3 segundos
+                if (config.animMode !== 'none' && initialDisplayLevel !== targetLevel) {
+                    isBatteryAnimating = true; // Bloquear popup hasta que termine de subir/bajar
+                    timerAnimDelay = setTimeout(() => {
+                        let currentAnimLevel = initialDisplayLevel;
+                        const isCharging = config.animMode === 'charge';
+                        const totalSteps = Math.abs(targetLevel - initialDisplayLevel);
+                        let stepCount = 0;
+
+                        timerAnimStep = setInterval(() => {
+                            if (isPopupPaused) return;
+
+                            stepCount++;
+                            currentAnimLevel += isCharging ? 1 : -1;
+                            renderBattery(currentAnimLevel);
+                            playBatteryStepSound(isCharging, stepCount, totalSteps);
+
+                            if (currentAnimLevel === targetLevel) {
+                                clearInterval(timerAnimStep);
+                                timerAnimStep = null;
+                                isBatteryAnimating = false;
+                                // Pequeña pausa de 400ms para apreciar el valor final y luego abrir popup si estaba esperando
+                                setTimeout(tryTriggerPopup, 400);
+                            }
+                        }, 240);
+                    }, 3000);
+                } else {
+                    isBatteryAnimating = false;
+                }
+
+                // 2. Programar aparición mágica del POPUP configurable (esperando si la batería sigue cargando/descargando)
+                if (config.customMsg) {
+                    timerMsgDelay = setTimeout(() => {
+                        isMsgDelayElapsed = true;
+                        tryTriggerPopup();
+                    }, msgDelayMs);
+                }
+
+                // 3. Programar barra de progreso y finalización automática (Delay de fin) si es mayor a 0
+                if (config.endDelay > 0) {
+                    progressContainer.classList.remove('hidden');
+                    progressBar.style.width = '100%';
+                    timeRemainingText.textContent = `${config.endDelay}s`;
+
+                    let lastTick = Date.now();
+                    timerProgressInterval = setInterval(() => {
+                        const now = Date.now();
+                        const delta = now - lastTick;
+                        lastTick = now;
+
+                        // Si el popup está abierto, pausar el descuento de tiempo
+                        if (isPopupPaused) {
+                            return;
+                        }
+
+                        remainingEndMs = Math.max(0, remainingEndMs - delta);
+                        const pct = (remainingEndMs / totalEndMs) * 100;
+                        
+                        progressBar.style.width = `${pct}%`;
+                        timeRemainingText.textContent = `${Math.ceil(remainingEndMs / 1000)}s`;
+
+                        if (remainingEndMs <= 0) {
+                            clearAllSequenceTimers();
+                            closeMagicPopup();
+                            progressContainer.classList.add('hidden');
+                            magicContent.classList.add('hidden');
+                            endScreen.classList.remove('hidden');
+                        }
+                    }, 100);
+                } else {
+                    progressContainer.classList.add('hidden');
+                }
+            };
+
+            // Si hay delay de comienzo, mostrar animación de conexión con el Polo Norte
+            if (startDelayMs > 0) {
+                loadingScreen.classList.remove('hidden');
+                timerStartDelay = setTimeout(revealMagicContent, startDelayMs);
+            } else {
+                revealMagicContent();
+            }
+        }
+
+        // ==========================================
+        // ACTUALIZACIÓN DE LA INTERFAZ (BATERÍA)
+        // ==========================================
+        function renderBattery(displayLevel = batteryLevel) {
+            const bar = document.getElementById('batteryBar');
+            const percentageText = document.getElementById('batteryPercentage');
+            const panelPreview = document.getElementById('panelBatteryPreview');
+            const badge = document.getElementById('statusBadge');
+            const messageBox = document.getElementById('messageBox');
+            const dynamicMessage = document.getElementById('dynamicMessage');
+
+            // Actualizar ancho y número en tarjeta y en panel
+            bar.style.width = `${displayLevel}%`;
+            percentageText.textContent = `${displayLevel}%`;
+            if (panelPreview) {
+                panelPreview.textContent = `${batteryLevel}%`;
+            }
+
+            // Limpiar clases de color previas
+            bar.classList.remove(
+                'bg-emerald-400', 'shadow-[0_0_25px_rgba(52,211,153,0.85)]',
+                'bg-amber-400', 'shadow-[0_0_20px_rgba(251,191,36,0.75)]',
+                'bg-red-500', 'shadow-[0_0_25px_rgba(239,68,68,0.85)]'
+            );
+
+            // Lógica de colores y mensajes según porcentaje mostrado:
+            // > 60%: Verde brillante
+            // 30% a 60%: Amarillo brillante/ámbar (incluye el 50% inicial)
+            // < 30%: Rojo alerta
+            if (displayLevel > 60) {
+                bar.classList.add('bg-emerald-400', 'shadow-[0_0_25px_rgba(52,211,153,0.85)]');
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-400 text-emerald-950 shadow-sm transition-colors duration-300';
+                badge.textContent = displayLevel === 100 ? '¡CARGA MÁXIMA! 🌟' : '¡Excelente Nivel! 🎄';
+                
+                messageBox.className = 'mt-4 bg-emerald-500/20 border border-emerald-400/50 rounded-2xl p-3.5 text-center transition-all duration-300';
+                dynamicMessage.className = 'text-sm sm:text-base font-medium text-emerald-100 leading-snug';
+                
+                if (displayLevel === 100) {
+                    dynamicMessage.textContent = '¡INCREÍBLE FERMÍN! ¡Batería al 100%! Papá Noel y los renos están súper felices contigo. 🎅🎁';
+                } else {
+                    dynamicMessage.textContent = '¡Muy bien Fermín! La batería brilla en verde. ¡Papá Noel está muy orgulloso de tu comportamiento! ✨';
+                }
+
+            } else if (displayLevel >= 30) {
+                bar.classList.add('bg-amber-400', 'shadow-[0_0_20px_rgba(251,191,36,0.75)]');
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950 shadow-sm transition-colors duration-300';
+                badge.textContent = 'Nivel Medio ⚡';
+
+                messageBox.className = 'mt-4 bg-amber-500/20 border border-amber-400/50 rounded-2xl p-3.5 text-center transition-all duration-300';
+                dynamicMessage.className = 'text-sm sm:text-base font-medium text-amber-100 leading-snug';
+                dynamicMessage.textContent = '¡Atención Fermín! La batería está a la mitad. ¡Sigue portándote bien para cargarla al máximo! 🌟';
+
+            } else {
+                bar.classList.add('bg-red-500', 'shadow-[0_0_25px_rgba(239,68,68,0.85)]');
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-500 text-white shadow-sm animate-pulse';
+                badge.textContent = '¡Batería Baja! ⚠️';
+
+                messageBox.className = 'mt-4 bg-red-500/25 border border-red-400/60 rounded-2xl p-3.5 text-center transition-all duration-300';
+                dynamicMessage.className = 'text-sm sm:text-base font-medium text-red-100 leading-snug';
+                
+                if (displayLevel === 0) {
+                    dynamicMessage.textContent = '¡Oh no, Fermín! La batería se quedó sin energía. ¡Haz una buena acción ahora para recargarla! 🎅❄️';
+                } else {
+                    dynamicMessage.textContent = '¡Cuidado Fermín! La batería está en rojo. ¡A portarse bien para que vuelva a subir! 🎄';
+                }
+            }
+        }
+
+        // Cambiar nivel de batería con los botones
+        function updateBattery(delta) {
+            const previousLevel = batteryLevel;
+            batteryLevel = Math.max(0, Math.min(100, batteryLevel + delta));
+            
+            renderBattery();
+            saveState();
+
+            if (batteryLevel > previousLevel) {
+                showToast(`⚡ ¡Subió a ${batteryLevel}%!`);
+            } else if (batteryLevel < previousLevel) {
+                showToast(`📉 Bajó a ${batteryLevel}%`);
+            } else if (batteryLevel === 100) {
+                showToast(`🌟 ¡Ya está al máximo (100%)!`);
+            } else if (batteryLevel === 0) {
+                showToast(`⚠️ La batería está en 0%`);
+            }
+        }
+
+        // ==========================================
+        // REINICIO SEGURO (SIN USAR ALERT/CONFIRM)
+        // ==========================================
+        function handleResetClick() {
+            const btn = document.getElementById('resetBtn');
+            
+            if (!isConfirmingReset) {
+                isConfirmingReset = true;
+                btn.textContent = '⚠️ Toca otra vez para confirmar';
+                btn.classList.add('bg-amber-400', 'text-red-950', 'font-bold', 'no-underline');
+                
+                resetConfirmTimeout = setTimeout(() => {
+                    isConfirmingReset = false;
+                    btn.textContent = '🔄 Reiniciar batería al 50%';
+                    btn.classList.remove('bg-amber-400', 'text-red-950', 'font-bold', 'no-underline');
+                }, 3500);
+            } else {
+                clearTimeout(resetConfirmTimeout);
+                isConfirmingReset = false;
+                btn.textContent = '🔄 Reiniciar batería al 50%';
+                btn.classList.remove('bg-amber-400', 'text-red-950', 'font-bold', 'no-underline');
+
+                // Restablecer batería al 50%
+                batteryLevel = 50;
+                renderBattery();
+                saveState();
+                showToast('🔄 ¡Batería reiniciada al 50%!');
+            }
+        }
+
+        // ==========================================
+        // NOTIFICACIÓN FLOTANTE (TOAST)
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2200);
+        }
+
+        // ==========================================
+        // EFECTO DE NIEVE CAYENDO EN EL FONDO
+        // ==========================================
+        function initSnow() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const snowflakes = [];
+            const flakeCount = 45; // Cantidad ideal para móviles sin gastar batería real
+
+            for (let i = 0; i < flakeCount; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 3 + 1.5,
+                    speedY: Math.random() * 1 + 0.4,
+                    speedX: Math.random() * 0.6 - 0.3,
+                    opacity: Math.random() * 0.6 + 0.3
+                });
+            }
+
+            function animateSnow() {
+                ctx.clearRect(0, 0, width, height);
+
+                for (let flake of snowflakes) {
+                    ctx.beginPath();
+                    ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                    ctx.fill();
+
+                    flake.y += flake.speedY;
+                    flake.x += flake.speedX;
+
+                    if (flake.y > height) {
+                        flake.y = -5;
+                        flake.x = Math.random() * width;
+                    }
+                    if (flake.x > width) flake.x = 0;
+                    if (flake.x < 0) flake.x = width;
+                }
+
+                requestAnimationFrame(animateSnow);
+            }
+
+            animateSnow();
+        }
+
+        // ==========================================
+        // CONFIGURACIÓN PWA (INSTALABLE EN CELULAR)
+        // ==========================================
+        function setupPWA() {
+            // Ícono SVG de Santa Claus codificado para el manifest y Apple Touch Icon
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#991b1b"/><circle cx="256" cy="256" r="190" fill="#fbbf24" opacity="0.2"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="280">🎅</text></svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+            // Agregar ícono para iOS / Safari
+            const appleIcon = document.createElement('link');
+            appleIcon.rel = 'apple-touch-icon';
+            appleIcon.href = iconUrl;
+            document.head.appendChild(appleIcon);
+
+            // Crear Web App Manifest dinámicamente en un solo archivo
+            const manifest = {
+                name: 'Medidor de Batería de Papá Noel - Fermín',
+                short_name: 'Batería Santa',
+                description: 'Medidor oficial de comportamiento y energía navideña para Fermín',
+                start_url: window.location.href,
+                display: 'standalone',
+                orientation: 'portrait',
+                background_color: '#450a0a',
+                theme_color: '#991b1b',
+                icons: [
+                    { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+
+            // Registrar Service Worker offline básico si el entorno lo permite
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                const swCode = `
+                    const CACHE_NAME = 'santa-battery-v1';
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(
+                            fetch(e.request).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (err) {
+                    console.warn('Service worker no disponible en este contexto:', err);
+                }
+            }
+        }
+
+        // Inicializar todo al cargar la ventana
+        window.onload = function() {
+            loadState();
+            renderBattery();
+            initSnow();
+            setupPWA();
+        };
+    </script>
+</body>
+</html>
